@@ -105,7 +105,7 @@ function renderProducts(array){
 //default sort of productsCopy
 productsCopy.sort((a,b) => a.title.localeCompare(b.title));
 //get the default sort then render them
-renderProducts(productsCopy);
+renderProducts(productsCopy);//initial render
 
 //get the value of sort
 const sort = $("#sort");
@@ -130,6 +130,30 @@ const lowPrice = $("#price-over");
 lowPrice.addEventListener("input", () => updateBrowse());
 const hiPrice = $("#price-under"); 
 hiPrice.addEventListener("input", () => updateBrowse());
+
+//populate category filter
+const categoryFilter = $("#filter-category");
+const categories = new Set();
+products.forEach(product => categories.add(product.category));
+console.log(categories);
+
+categories.forEach(labelcr8er)
+//make a new label
+function labelcr8er(label){
+    const newLabel = document.createElement("label");
+    categoryFilter.appendChild(newLabel);
+    newLabel.appendChild(inputcr8er(label));
+    newLabel.append(label);
+};
+//new inpput
+function inputcr8er(input){
+    const newInput = document.createElement("input");
+    newInput.type = "checkbox";
+    newInput.value = input;
+    return newInput;
+};
+
+
 
 //update filtered results
 function updateBrowse() {
