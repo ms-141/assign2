@@ -19,7 +19,7 @@ import { getProduct, getProducts } from "./data.js";
 import { Cart } from "./cart.js";
 import { state } from "./state.js";
 import { renderCart, setupCart } from "./views/cartView.js";
-import { toast } from "./ui.js";
+import { setupDialogs, toast } from "./ui.js";
 const products = await getProducts();
 //make a copy of the date to manipulate without losing the original
 const productsCopy = [...products];
@@ -36,6 +36,7 @@ state.cart = new Cart("corner_store_cart_v1", cart => {
 });
 $("#cart-count").textContent = state.cart.count;
 setupCart(() => showView("home"));
+setupDialogs();
 renderCart();
 
 
@@ -129,21 +130,29 @@ function prodSquareCr8er(product){
     });
     div.appendChild(addButton);
 
-    grid.appendChild(div);
+    return div;
 }
 
 function renderProducts(array){
     //reset the grid every render
     grid.replaceChildren();
-    array.forEach(prodSquareCr8er); //creates and appends elements
+    grid.append(...array.map(prodSquareCr8er));
     result.textContent = array.length + " products found";
     $("#no-results").hidden = array.length !== 0;
+}
+
+function renderHome() {
+    const top6 = [...products]
+        .sort((a, b) => b.rating - a.rating)
+        .slice(0, 6);
+    $("#featured").replaceChildren(...top6.map(prodSquareCr8er));
 }
 
 //default sort of productsCopy
 productsCopy.sort((a,b) => a.title.localeCompare(b.title));
 //get the default sort then render them
 renderProducts(productsCopy);//initial render
+renderHome();
 
 //get the value of sort
 const sort = $("#sort");
@@ -192,6 +201,39 @@ function inputcr8er(input){
 };
 //call updatebrose every time theres a change to the state of categroy filter (event delegation)
 categoryFilter.addEventListener("change", e =>  updateBrowse());
+
+const categoryList = $("#category-list");
+categories.forEach(category => {
+    const first = products.find(product => product.category === category);
+    const item = document.createElement("li");
+    const tile = document.createElement("a");
+    tile.href = "#";
+    tile.className = "category-tile";
+    tile.dataset.category = category;
+
+    const image = document.createElement("img");
+    image.src = first.thumbnail;
+    image.alt = category;
+
+    const label = document.createElement("span");
+    label.textContent = category;
+
+    tile.append(image, label);
+    item.append(tile);
+    categoryList.append(item);
+});
+
+categoryList.addEventListener("click", e => {
+    const tile = e.target.closest(".category-tile");
+    if (!tile) return;
+
+    e.preventDefault();
+    categoryFilter.querySelectorAll("input").forEach(checkbox => {
+        checkbox.checked = checkbox.value === tile.dataset.category;
+    });
+    updateBrowse();
+    showView("browse");
+});
 
 const productTabs = document.querySelectorAll(".product-tabs [role='tab']");
 
@@ -269,7 +311,7 @@ $("#clear-all").addEventListener("click", () => {
 });
 
 //open the selected product from its image or title
-grid.addEventListener("click", async e => {
+async function openProduct(e) {
     const link = e.target.closest("[data-product-id]");
     if (!link) return;
 
@@ -310,7 +352,10 @@ grid.addEventListener("click", async e => {
     } finally {
         if (request === productRequest) $("#loading").hidden = true;
     }
-});
+}
+
+grid.addEventListener("click", openProduct);
+$("#featured").addEventListener("click", openProduct);
 
 $("#add-to-cart").addEventListener("click", () => {
     if (!selectedProduct) {
