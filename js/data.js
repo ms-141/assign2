@@ -1,4 +1,10 @@
-const STORAGE_KEY = "northwind_products_v1";
+// Turns rating into a string of filled and empty stars
+function starString(rating) {
+  const full = Math.round(rating);
+  return "★".repeat(full) + "☆".repeat(5 - full);
+}
+
+const STORAGE_KEY = "cornerstore_products_v1";
 const PRODUCTS_API_URL = "https://dummyjson.com/products?limit=100";
 
 // Fetches products once from the API and caches the array in localStorage for subsequent loads.
