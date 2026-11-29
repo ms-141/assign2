@@ -81,11 +81,13 @@ function createCartRow(line) {
 
 // Update the merchandise, shipping, tax and total amounts
 function renderSummary() {
-  const summary = calculateSummary(
-    state.cart.merchandiseTotal(state.products),
-    $("#ship-type").value,
-    $("#ship-dest").value,
-  );
+  const summary = state.cart.lines(state.products).length === 0
+    ? { merchandise: 0, shipping: 0, tax: 0, total: 0 }
+    : calculateSummary(
+        state.cart.merchandiseTotal(state.products),
+        $("#ship-type").value,
+        $("#ship-dest").value,
+      );
 
   $("#sum-merch").textContent = "$" + summary.merchandise.toFixed(2);
   $("#sum-ship").textContent = "$" + summary.shipping.toFixed(2);
@@ -100,23 +102,28 @@ export function setupCart(onCheckout) {
     if (!button) return;
 
     state.cart.remove(Number(button.dataset.id));
-    renderCart();
   });
 
   $("#cart-rows").addEventListener("change", (event) => {
     const input = event.target.closest(".qty-input");
     if (!input) return;
 
-    state.cart.setQty(Number(input.dataset.id), Number(input.value));
-    renderCart();
+    const qty = Number(input.value);
+    if (input.value === "" || !Number.isSafeInteger(qty) || qty < 1) {
+      toast("Enter a whole quantity of at least 1.");
+      renderCart();
+      return;
+    }
+
+    state.cart.setQty(Number(input.dataset.id), qty);
   });
 
   $("#ship-type").addEventListener("change", renderSummary);
   $("#ship-dest").addEventListener("change", renderSummary);
 
   $("#checkout").addEventListener("click", () => {
-    toast("Order placed!");
     state.cart.clear();
+    toast("Order placed!");
     onCheckout();
   });
 }

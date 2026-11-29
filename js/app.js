@@ -16,6 +16,10 @@
 
 //data import
 import { getProduct, getProducts } from "./data.js";
+import { Cart } from "./cart.js";
+import { state } from "./state.js";
+import { renderCart, setupCart } from "./views/cartView.js";
+import { toast } from "./ui.js";
 const products = await getProducts();
 //make a copy of the date to manipulate without losing the original
 const productsCopy = [...products];
@@ -25,6 +29,15 @@ const $ = (e) => {
     return document.querySelector(e);
 };
 
+state.products = products;
+state.cart = new Cart("corner_store_cart_v1", cart => {
+    $("#cart-count").textContent = cart.count;
+    renderCart();
+});
+$("#cart-count").textContent = state.cart.count;
+setupCart(() => showView("home"));
+renderCart();
+
 
 
 // VIEWS ------------------------
@@ -33,6 +46,7 @@ const $ = (e) => {
 const views = document.querySelectorAll(".view");
 //iterable
 let productRequest = 0;
+let selectedProduct = null;
 
 function showView(view) {
     const chosenView = $(`#${view}`); //shortcut function $
@@ -103,6 +117,17 @@ function prodSquareCr8er(product){
     const prodRating = document.createElement("p");
     prodRating.textContent = product.rating + "/5 ★";
     div.appendChild(prodRating);
+
+    const addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.classList.add("add-button");
+    addButton.textContent = "+";
+    addButton.setAttribute("aria-label", "Add " + product.title + " to cart");
+    addButton.addEventListener("click", () => {
+        state.cart.add(product.id);
+        toast(product.title + " added to cart");
+    });
+    div.appendChild(addButton);
 
     grid.appendChild(div);
 }
@@ -211,6 +236,7 @@ grid.addEventListener("click", async e => {
             pill.textContent = tag;
             return pill;
         }));
+        selectedProduct = product;
         showView("singleproduct");
     } catch (error) {
         if (request !== productRequest) return;
@@ -220,6 +246,24 @@ grid.addEventListener("click", async e => {
     } finally {
         if (request === productRequest) $("#loading").hidden = true;
     }
+});
+
+$("#add-to-cart").addEventListener("click", () => {
+    if (!selectedProduct) {
+        toast("Select a product before adding it to the cart.");
+        return;
+    }
+
+    const quantityInput = $("#product-quantity");
+    const quantity = Number(quantityInput.value);
+    if (quantityInput.value === "" || !Number.isSafeInteger(quantity) || quantity < 1) {
+        toast("Enter a whole quantity of at least 1.");
+        quantityInput.focus();
+        return;
+    }
+
+    state.cart.add(selectedProduct.id, quantity);
+    toast(selectedProduct.title + " added to cart");
 });
 
 
