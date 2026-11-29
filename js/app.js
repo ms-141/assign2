@@ -15,7 +15,7 @@
 
 
 //data import
-import { getProducts } from "./data.js";
+import { getProduct, getProducts } from "./data.js";
 const products = await getProducts();
 //make a copy of the date to manipulate without losing the original
 const productsCopy = [...products];
@@ -32,6 +32,7 @@ const $ = (e) => {
 // showing different views function
 const views = document.querySelectorAll(".view");
 //iterable
+let productRequest = 0;
 
 function showView(view) {
     const chosenView = $(`#${view}`); //shortcut function $
@@ -49,6 +50,9 @@ document.addEventListener("click", (e) => {
         return;
     }
     e.preventDefault();
+    productRequest++;
+    $("#loading").hidden = true;
+    $("#load-error").hidden = true;
     showView(link.dataset.view);
 })
 
@@ -69,7 +73,11 @@ function prodSquareCr8er(product){
     img.classList.add("product-card-image");
     img.src = product.thumbnail
     img.alt = product.title
-    div.appendChild(img)
+    const imageLink = document.createElement("a");
+    imageLink.href = "#singleproduct";
+    imageLink.dataset.productId = product.id;
+    imageLink.appendChild(img);
+    div.appendChild(imageLink);
     
     //add the category
     const prodCategory  = document.createElement("span");
@@ -78,7 +86,11 @@ function prodSquareCr8er(product){
 
     //add the title
     const title = document.createElement("h3");
-    title.textContent = product.title;
+    const titleLink = document.createElement("a");
+    titleLink.href = "#singleproduct";
+    titleLink.dataset.productId = product.id;
+    titleLink.textContent = product.title;
+    title.appendChild(titleLink);
     div.appendChild(title);
 
     //getting the price
@@ -99,7 +111,8 @@ function renderProducts(array){
     //reset the grid every render
     grid.replaceChildren();
     array.forEach(prodSquareCr8er); //creates and appends elements
-    result.textContent = array.length + " products found";    
+    result.textContent = array.length + " products found";
+    $("#no-results").hidden = array.length !== 0;
 }
 
 //default sort of productsCopy
@@ -152,6 +165,62 @@ function inputcr8er(input){
     newInput.value = input;
     return newInput;
 };
+//call updatebrose every time theres a change to the state of categroy filter (event delegation)
+categoryFilter.addEventListener("change", e =>  updateBrowse());
+
+//clear all filters without changing the sort order
+$("#clear-all").addEventListener("click", () => {
+    nameFilter.value = "";
+    lowPrice.value = "";
+    hiPrice.value = "";
+    rating.querySelector('input[value="0"]').checked = true;
+    categoryFilter.querySelectorAll('input:checked').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateBrowse();
+});
+
+//open the selected product from its image or title
+grid.addEventListener("click", async e => {
+    const link = e.target.closest("[data-product-id]");
+    if (!link) return;
+
+    e.preventDefault();
+    const request = ++productRequest;
+    $("#loading").hidden = false;
+    $("#load-error").hidden = true;
+
+    try {
+        const product = await getProduct(link.dataset.productId);
+        if (request !== productRequest) return;
+
+        $("#product-image").src = product.images[0];
+        $("#product-image").alt = product.title;
+        $("#product-brand").textContent = product.brand || "";
+        $("#product-title").textContent = product.title;
+        $("#product-sku").textContent = product.sku;
+        $("#product-rating").textContent = product.rating + "/5 ★";
+        $("#product-price").textContent = "CAD$" + product.price.toFixed(2);
+        $("#product-stock").textContent = product.availabilityStatus;
+        $("#product-description").textContent = product.description;
+        $("#product-quantity").value = 1;
+        $("#breadcrumb").textContent = "Home > " + product.category + " > " + product.title;
+        $("#product-tags").replaceChildren(...product.tags.map(tag => {
+            const pill = document.createElement("span");
+            pill.classList.add("pill");
+            pill.textContent = tag;
+            return pill;
+        }));
+        showView("singleproduct");
+    } catch (error) {
+        if (request !== productRequest) return;
+        console.error("Could not load product:", error);
+        $("#load-error").textContent = "Could not load the product. Please try again.";
+        $("#load-error").hidden = false;
+    } finally {
+        if (request === productRequest) $("#loading").hidden = true;
+    }
+});
 
 
 
@@ -164,10 +233,76 @@ function updateBrowse() {
     //check for pricing
     const lPrice = lowPrice.value;
     const hPrice = hiPrice.value; 
+    //category filter check
+    const checkedCategory = categoryFilter.querySelectorAll('input:checked')
+    const checkedCategoryArray = Array.from(checkedCategory);
+    const mapped  = checkedCategoryArray.map(checkbox => checkbox.value);
+    console.log(mapped);
     //create new filtered our array based on the name and rating  and pricing
     const filtered = productsCopy.filter(product => {
-        return product.title.toLowerCase().includes(name) && product.rating >= checkedVal && (lPrice==="" || product.price>Number(lPrice)) && (hPrice==="" || product.price < Number(hPrice));
+        return product.title.toLowerCase().includes(name) && product.rating >= checkedVal && (lPrice==="" || product.price>Number(lPrice)) && (hPrice==="" || product.price < Number(hPrice)) && (mapped.length === 0 || mapped.includes(product.category));
     });
+
+    //active filters
+    const current_filters = $("#current-filters");
+    current_filters.replaceChildren();
+    if (name) {
+        const current_button = document.createElement("button");
+        current_button.textContent = name;
+        current_button.classList.add("filter-tag")
+        current_filters.appendChild(current_button);
+        current_button.addEventListener("click", e => {
+            nameFilter.value = '';
+            updateBrowse();
+        })
+        
+    }
+
+    checkedCategoryArray.forEach(checkbox => {
+    const category_button = document.createElement("button");
+    category_button.textContent = checkbox.value;
+    category_button.classList.add("filter-tag");
+    current_filters.appendChild(category_button);
+    category_button.addEventListener("click", e => {
+            checkbox.checked = false;
+            updateBrowse();
+        })
+    });
+
+    if (checkedVal > 0) {
+        const valButton = document.createElement("button");
+        valButton.textContent = checkedVal + " & up";
+        valButton.classList.add("filter-tag");
+        current_filters.appendChild(valButton);
+        valButton.addEventListener("click", e => {
+            let anyRating = rating.querySelector('input[value="0"]')
+            anyRating.checked = true;
+            updateBrowse();
+        })
+    }
+
+    if (lPrice !== "") {
+        const lowPriceButton = document.createElement("button");
+        lowPriceButton.textContent = "Over $" + lPrice;
+        lowPriceButton.classList.add("filter-tag");
+        current_filters.appendChild(lowPriceButton);
+        lowPriceButton.addEventListener("click", () => {
+            lowPrice.value = "";
+            updateBrowse();
+        })
+    }
+
+    if (hPrice !== "") {
+        const hiPriceButton = document.createElement("button");
+        hiPriceButton.textContent = "Under $" + hPrice;
+        hiPriceButton.classList.add("filter-tag");
+        current_filters.appendChild(hiPriceButton);
+        hiPriceButton.addEventListener("click", () => {
+            hiPrice.value = "";
+            updateBrowse();
+        })
+    }
+    
 
     //check for sort option
     const val = sort.value;

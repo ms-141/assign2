@@ -19,3 +19,12 @@ export async function getProducts() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
   return products;
 }
+
+export async function getProduct(id) {
+  const response = await fetch(`https://dummyjson.com/products/${id}`);
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+
+  return response.json();
+}
