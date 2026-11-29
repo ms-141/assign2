@@ -256,21 +256,25 @@
             <button
               type="button"
               class="tab active"
+              id="specs-tab"
               data-tab="specs"
               role="tab"
+              aria-controls="tab-specs"
+              aria-selected="true"
             >
               Specifications
             </button>
-            <button type="button" class="tab" data-tab="reviews" role="tab">
+            <button type="button" class="tab" id="reviews-tab" data-tab="reviews" role="tab"
+              aria-controls="tab-reviews" aria-selected="false" tabindex="-1">
               Reviews
             </button>
           </div>
-          <div id="tab-specs" class="tab-panel" role="tabpanel">
+          <div id="tab-specs" class="tab-panel" role="tabpanel" aria-labelledby="specs-tab">
             <dl id="product-specs" class="spec-list">
               <!-- JS: <dt>/<dd> pairs -->
             </dl>
           </div>
-          <div id="tab-reviews" class="tab-panel" role="tabpanel" hidden>
+          <div id="tab-reviews" class="tab-panel" role="tabpanel" aria-labelledby="reviews-tab" hidden>
             <ul id="product-reviews" class="reviews-list">
               <!-- JS: <li class="review"> per review -->
             </ul>

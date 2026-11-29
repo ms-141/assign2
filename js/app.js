@@ -193,6 +193,69 @@ function inputcr8er(input){
 //call updatebrose every time theres a change to the state of categroy filter (event delegation)
 categoryFilter.addEventListener("change", e =>  updateBrowse());
 
+const productTabs = document.querySelectorAll(".product-tabs [role='tab']");
+
+function selectProductTab(selectedTab) {
+    productTabs.forEach(tab => {
+        const selected = tab === selectedTab;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", selected);
+        tab.tabIndex = selected ? 0 : -1;
+        $(`#tab-${tab.dataset.tab}`).hidden = !selected;
+    });
+}
+
+productTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectProductTab(tab));
+    tab.addEventListener("keydown", e => {
+        let nextIndex;
+        if (e.key === "ArrowRight") nextIndex = (index + 1) % productTabs.length;
+        else if (e.key === "ArrowLeft") nextIndex = (index - 1 + productTabs.length) % productTabs.length;
+        else if (e.key === "Home") nextIndex = 0;
+        else if (e.key === "End") nextIndex = productTabs.length - 1;
+        else return;
+
+        e.preventDefault();
+        selectProductTab(productTabs[nextIndex]);
+        productTabs[nextIndex].focus();
+    });
+});
+
+function renderReviews(reviews) {
+    const list = $("#product-reviews");
+    const items = reviews.map(review => {
+        const item = document.createElement("li");
+        item.classList.add("review");
+        const header = document.createElement("div");
+        header.classList.add("review-header");
+        const stars = document.createElement("span");
+        stars.classList.add("stars");
+        stars.textContent = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
+        stars.setAttribute("role", "img");
+        stars.setAttribute("aria-label", review.rating + " out of 5 stars");
+        const reviewer = document.createElement("strong");
+        reviewer.textContent = review.reviewerName;
+        header.append(stars, reviewer);
+
+        const comment = document.createElement("p");
+        comment.textContent = review.comment;
+        const date = document.createElement("small");
+        date.classList.add("review-meta");
+        date.textContent = new Date(review.date).toLocaleDateString(undefined, {
+            year: "numeric", month: "long", day: "numeric", timeZone: "UTC"
+        });
+        item.append(header, comment, date);
+        return item;
+    });
+
+    if (items.length === 0) {
+        const empty = document.createElement("li");
+        empty.textContent = "No reviews yet.";
+        items.push(empty);
+    }
+    list.replaceChildren(...items);
+}
+
 //clear all filters without changing the sort order
 $("#clear-all").addEventListener("click", () => {
     nameFilter.value = "";
@@ -236,6 +299,7 @@ grid.addEventListener("click", async e => {
             pill.textContent = tag;
             return pill;
         }));
+        renderReviews(product.reviews);
         selectedProduct = product;
         showView("singleproduct");
     } catch (error) {
